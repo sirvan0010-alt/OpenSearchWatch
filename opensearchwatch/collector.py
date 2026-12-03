@@ -61,11 +61,15 @@ def fetch_kind(session: requests.Session, kind: str, max_pages: int = 100) -> li
         if not next_href:
             break
         parsed = urlparse(next_href)
-        if parsed.scheme != "https" or parsed.hostname != ALLOWED_HOST or not parsed.path.startswith(f"/notices/v1/{kind}"):
+        if (
+            parsed.scheme != "https"
+            or parsed.hostname != ALLOWED_HOST
+            or not (parsed.path == f"/notices/v1/{kind}" or parsed.path.startswith(f"/notices/v1/{kind}/"))
+        ):
             raise ValueError("Upstream pagination link failed host/path validation")
         url = next_href
     else:
-        logging.warning("Reached max_pages=%s for %s; result may be incomplete", max_pages, kind)
+        raise ValueError(f"Reached max_pages={max_pages} for {kind}; refusing an incomplete refresh")
     return list(found.values())
 
 
@@ -79,6 +83,9 @@ def collect(output: Path, max_pages: int = 100) -> dict:
         except (requests.RequestException, ValueError, json.JSONDecodeError) as exc:
             errors[kind] = str(exc)
             logging.error("Could not refresh %s notices: %s", kind, exc)
+    if errors:
+        # Never replace a previously good cache with an empty or partial result.
+        raise RuntimeError(f"Refresh incomplete; existing cache was left untouched: {errors}")
     now = datetime.now(timezone.utc).isoformat()
     result = {
         "schema_version": 1,
@@ -90,7 +97,9 @@ def collect(output: Path, max_pages: int = 100) -> dict:
         "warning": "Local cache only. Verify every notice on the official INTERPOL website. Not an identity or guilt determination.",
     }
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    temporary = output.with_suffix(output.suffix + ".tmp")
+    temporary.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    temporary.replace(output)
     return result
 
 
