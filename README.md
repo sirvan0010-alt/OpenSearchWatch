@@ -63,6 +63,8 @@ The GitHub Actions workflow checks upstream API availability daily; it deliberat
 
 See [docs/CAMERA_EVENTS.md](docs/CAMERA_EVENTS.md). Hikvision/ONVIF/NVR integrations are limited to generic event signals such as motion or a camera health event. Events remain on the owner's local network. No frame or identity is sent to GitHub or this service.
 
+For Windows installation and daily local refresh, see [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md). See [ARCHITECTURE.md](ARCHITECTURE.md) for the trust boundaries and data flow.
+
 ## Reporting an observation
 
 If you believe you have information relevant to an official notice:
