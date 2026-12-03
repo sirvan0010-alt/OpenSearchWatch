@@ -24,6 +24,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(413)
                 return
             body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict) or set(body) != {"event_type", "device_id"}:
+                self.send_error(400, "Only event_type and device_id fields are accepted")
+                return
             event_type = body.get("event_type")
             device_id = body.get("device_id")
             if event_type not in ALLOWED_TYPES or not isinstance(device_id, str) or not 1 <= len(device_id) <= 64:
