@@ -1,0 +1,37 @@
+name: Upstream availability check
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Check public listing endpoints without storing personal records
+        run: |
+          python - <<'PY'
+          import requests
+          base = "https://ws-public.interpol.int/notices/v1"
+          headers = {"User-Agent": "OpenSearchWatch/0.1", "Accept": "application/json"}
+          for kind in ("red", "yellow"):
+              response = requests.get(
+                  f"{base}/{kind}",
+                  params={"page": 1, "resultPerPage": 1},
+                  headers=headers,
+                  timeout=(5, 20),
+              )
+              response.raise_for_status()
+              payload = response.json()
+              assert isinstance(payload.get("total"), int), f"Unexpected {kind} response"
+              print(f"{kind}: endpoint reachable; total field present")
+          PY
