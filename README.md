@@ -57,7 +57,7 @@ python -m unittest discover -s tests -v
 
 ## Scheduled refresh
 
-A GitHub Actions workflow runs daily and commits the minimal index only when it changes. The workflow does not publish images or descriptive personal data. You can also run the collector locally.
+The GitHub Actions workflow checks upstream API availability daily; it deliberately does not download or publish a list of people. To refresh your own local minimal cache, schedule the collector on your own computer (for example with Windows Task Scheduler or cron). The local `data/` directory is gitignored and is never uploaded by this project.
 
 ## Camera event intake
 
