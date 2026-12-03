@@ -12,7 +12,8 @@ OpenSearchWatch is an open-source project for monitoring the availability and st
 - Keeps only a minimal local index: notice type, official notice ID, source URL, retrieval time and status.
 - Does not download or republish notice photographs, names, dates of birth, allegations, or other personal details.
 - Opens the original official notice for a person to review.
-- Provides a local-only event intake example for generic camera motion/person-detection events. Camera events are not matched to people or notices.
+- Receives generic local camera motion and stream-health events through a small Frigate MQTT bridge.
+- Supports a camera-agnostic approach: Hikvision, Dahua and many noname cameras can work when they expose a usable RTSP stream to Frigate.
 - Includes safeguards against stale data, source failures, accidental personal-data collection and false-positive claims.
 
 ## What it deliberately does not do
@@ -22,6 +23,17 @@ OpenSearchWatch is an open-source project for monitoring the availability and st
 - Central collection of camera images, video, audio, plate numbers or visitor identities.
 - Automatic alerts to police that a particular passer-by is a wanted person.
 - Scraping unofficial criminal databases or treating an INTERPOL notice as proof of guilt.
+
+## Camera software
+
+**Recommended first integration: [Frigate](https://frigate.video/).** Frigate is an open-source local NVR that accepts RTSP streams and publishes camera motion and stream-health states over MQTT. OpenSearchWatch does not replace Frigate: Frigate manages camera streams and recordings; OpenSearchWatch receives only generic event metadata.
+
+Other options are documented in [Camera software comparison](docs/CAMERA_SOFTWARE.md):
+- [Shinobi](https://shinobi.video/) — open-source NVR with a web UI, RTSP and ONVIF discovery; no direct OpenSearchWatch adapter yet.
+- [ZoneMinder](https://zoneminder.com/) — mature open-source Linux CCTV/VMS; no direct adapter yet.
+- Agent DVR is listed only as an optional proprietary/free-for-private-use alternative, not as an open-source dependency.
+
+Start with [the camera integration guide](docs/CAMERA_SOFTWARE.md) and [Frigate quick setup](docs/FRIGATE_SETUP.md). The bridge subscribes only to motion and detect-stream health topics. It deliberately ignores object events, snapshots, face recognition, license-plate recognition and review topics.
 
 ## Data sources
 
@@ -61,7 +73,7 @@ The GitHub Actions workflow checks upstream API availability daily; it deliberat
 
 ## Camera event intake
 
-See [docs/CAMERA_EVENTS.md](docs/CAMERA_EVENTS.md). Hikvision/ONVIF/NVR integrations are limited to generic event signals such as motion or a camera health event. Events remain on the owner's local network. No frame or identity is sent to GitHub or this service.
+See [docs/CAMERA_EVENTS.md](docs/CAMERA_EVENTS.md). The local event receiver listens on `127.0.0.1:8765`; the optional Frigate MQTT bridge forwards only generic motion and stream-health events. Camera recordings stay in the NVR's local storage. No frame or identity is sent to GitHub or the notice collector.
 
 For Windows installation and daily local refresh, see [docs/WINDOWS_INSTALL.md](docs/WINDOWS_INSTALL.md). See [ARCHITECTURE.md](ARCHITECTURE.md) for the trust boundaries and data flow.
 
@@ -79,7 +91,7 @@ Never submit a report based solely on resemblance, a camera alert, or an automat
 
 ## Project status
 
-Early-stage reference implementation. The collector and tests are provided; this is not a police service, emergency channel, identity verification system, or production-ready camera product.
+Early-stage reference implementation. The collector, local event receiver and Frigate MQTT bridge are reference components; this is not a police service, emergency channel, identity verification system, or production-ready camera product. The bridge has unit tests, but has not yet been verified against a live Frigate/MQTT installation.
 
 ## License
 
